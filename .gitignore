@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local state
+*.sqlite*
+.worktrees/
+
+# Scan caches and scratch output
+.trivycache/
+.grype-cache/
+scan-cache/
+runs/tmp/
+
+# Logs, except run evidence, which is committed
+*.log
+!runs/*.log

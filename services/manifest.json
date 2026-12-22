@@ -1,0 +1,10 @@
+{
+  "services": [
+    { "name": "svc-orders-node", "path": "services/svc-orders-node", "port": 3001, "healthPath": "/health", "runtime": "node", "buildContext": "services/svc-orders-node" },
+    { "name": "svc-billing-node", "path": "services/svc-billing-node", "port": 3002, "healthPath": "/health", "runtime": "node", "buildContext": "services/svc-billing-node" },
+    { "name": "svc-analytics-py", "path": "services/svc-analytics-py", "port": 3003, "healthPath": "/health", "runtime": "python", "buildContext": "services/svc-analytics-py" },
+    { "name": "svc-auth-py", "path": "services/svc-auth-py", "port": 3004, "healthPath": "/health", "runtime": "python", "buildContext": "services/svc-auth-py" },
+    { "name": "svc-gateway-node", "path": "services/svc-gateway-node", "port": 3005, "healthPath": "/health", "runtime": "node", "buildContext": "services/svc-gateway-node" },
+    { "name": "svc-media-trap", "path": "services/svc-media-trap", "port": 3006, "healthPath": "/health", "runtime": "node", "buildContext": "services/svc-media-trap" }
+  ]
+}

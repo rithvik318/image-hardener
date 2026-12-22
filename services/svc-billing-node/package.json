@@ -1,0 +1,9 @@
+{
+  "name": "svc-billing-node",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "axios": "0.21.1", "minimist": "1.2.5" }
+}
