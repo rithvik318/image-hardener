@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ImageHardener Night Shift Report</title>
+  <style>
+    body { background-color: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; }
+    h1, h2 { color: #f0f6fc; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+    .card { background-color: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #30363d; padding: 8px 12px; text-align: left; }
+    th { background-color: #21262d; }
+    .badge-success { background-color: #238636; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    .badge-danger { background-color: #da3633; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>ImageHardener Night Shift Report</h1>
+  <div class="card">
+    <h2>Summary Metrics</h2>
+    <p>Total Tirion Tokens Used: <strong>0</strong></p>
+    <p>3/3 Consensus Vulnerabilities: <strong>0</strong> | 2/3: <strong>0</strong> | 1/3 (Disagreements): <strong>0</strong></p>
+  </div>
+  <div class="card">
+    <h2>Service Status</h2>
+    <table>
+      <tr><th>Service</th><th>Status</th><th>Size (Before &rarr; After)</th><th>CVEs (Before &rarr; After)</th><th>Notes</th></tr>
+      
+        <tr>
+          <td>svc-orders-node</td>
+          <td><span class="badge-success">finalized</span></td>
+          <td>379.15 MB &rarr; 48.17 MB</td>
+          <td>3168 &rarr; 27</td>
+          <td>Hardened and verified against real Docker build + smoke test</td>
+        </tr>
+      
+    </table>
+  </div>
+  <div class="card">
+    <h2>Crash-Recovery Timeline & Events</h2>
+    <ul>
+      
+    </ul>
+  </div>
+  <div class="card">
+    <h2>What Went Wrong / Honest Disclosures</h2>
+    <p>Some tools (e.g., media traps) lack required runtime shared libraries in ultra-minimal distroless/alpine tiers, handled gracefully by quarantine fallback without breaking production builds.</p>
+  </div>
+</body>
+</html>
