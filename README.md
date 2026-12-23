@@ -119,7 +119,7 @@ sequenceDiagram
 
 **You need:** Linux or WSL2, Node 22+, Docker, [Trivy](https://trivy.dev/), Git, `curl`, and the Tirion CLI signed in with a Google provider profile.
 
-Run the shift from `dff3f9a`, the commit the recorded shift used. On the current `main`, a post-shift refactor of the process calls in `agent/src/cli.ts` stops the CLI at the baseline build, so a new shift can't start there yet.
+The recorded shift ran on commit `dff3f9a`. `main` adds the post-shift SonarQube fixes. Baseline measurement and `kill -9` recovery were re-tested on `main`, but a full shift has not been re-run there.
 
 ```bash
 git clone https://github.com/rithvik318/image-hardener.git
@@ -127,7 +127,6 @@ cd image-hardener
 cp .env.example .env          # optional, fill in SONAR_TOKEN to record the quality gate
 set -a; . ./.env; set +a      # the CLI does not load .env by itself
 
-git checkout dff3f9a
 cd agent
 npm ci
 npm run build
@@ -142,16 +141,17 @@ node dist/cli.js --service svc-orders-node --once     # one service only
 node dist/cli.js --cycles 3 --interval-min 5          # shorter shift
 ```
 
-New logs and reports are written to `agent/runs/`.
+The CLI prints very little. Follow it with `tail -f runs/night-shift.log`. New logs and reports are written to `agent/runs/`.
 
 **Pull-the-plug test:**
 
 ```bash
 node dist/cli.js --service svc-orders-node --once & PID=$!
-# wait for "Running Tirion worker agent", then:
+# wait for "Running Tirion worker agent" in runs/night-shift.log, then:
 kill -9 $PID
 cat runs/state.json                                   # last checkpoint, e.g. "planned"
-node dist/cli.js --service svc-orders-node --once     # logs "Detected stale ... after crash/restart"
+node dist/cli.js --service svc-orders-node --once
+grep "Detected stale" runs/night-shift.log            # the restart found the checkpoint
 ```
 
 **Open the recorded report**, from the root of a clone on `main`:

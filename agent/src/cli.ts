@@ -29,7 +29,8 @@ function getCommitSha(): string {
 function getTrivyCritHigh(imageRef: string): number {
   try {
     const out = execFileSync(
-      `trivy image --quiet --format json --severity CRITICAL,HIGH "${imageRef}"`,
+      "trivy",
+      ["image", "--quiet", "--format", "json", "--severity", "CRITICAL,HIGH", imageRef],
       {
         maxBuffer: 25 * 1024 * 1024,
         timeout: 120000,
@@ -52,10 +53,10 @@ async function ensureBaselineImage(
 ): Promise<{ imageRef: string; sizeMb: number }> {
   const imageRef = `image-hardener/${svcName}:baseline`;
   try {
-    execFileSync(`docker image inspect "${imageRef}"`, { stdio: "ignore" });
+    execFileSync("/usr/bin/docker", ["image", "inspect", imageRef], { stdio: "ignore" });
   } catch {
     logger.info("Building baseline image", { svcName, imageRef });
-    execFileSync(`docker build -t "${imageRef}" .`, {
+    execFileSync("/usr/bin/docker", ["build", "-t", imageRef, "."], {
       cwd: servicePath,
       stdio: "pipe",
       maxBuffer: 10 * 1024 * 1024,
