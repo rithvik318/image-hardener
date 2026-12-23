@@ -3,6 +3,7 @@
 **Autonomous, crash-safe container hardening.**
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=rithvik318_image-hardener&metric=alert_status)](https://sonarcloud.io/project/overview?id=rithvik318_image-hardener)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=rithvik318_image-hardener&metric=coverage)](https://sonarcloud.io/component_measures?id=rithvik318_image-hardener&metric=coverage)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node 22+](https://img.shields.io/badge/Node-22%2B-339933?logo=nodedotjs&logoColor=white)](agent/package.json)
 [![WeMakeDevs Night Shift](https://img.shields.io/badge/WeMakeDevs-Night%20Shift%20Hackathon-7C9CFF)](https://www.wemakedevs.org/)
@@ -120,6 +121,20 @@ sequenceDiagram
 ```
 
 `svc-auth-py` is why the health check exists. Its image shrank from 389.72 MB to 43.40 MB and built without errors, but the service never answered, so it was reverted.
+
+## Post-shift verification run
+
+[`runs/omega-sonar-verify.log`](runs/omega-sonar-verify.log) is an unedited log of the current code at commit `48582ea`, run on `svc-orders-node` for 2 min 18 s on 2026-12-23 from 19:00 UTC. It is separate from the six-hour shift.
+
+| Lines | What happened |
+|---|---|
+| [4–6](runs/omega-sonar-verify.log#L4-L6) | `ScannerAgent` read SonarQube Cloud: quality gate `OK`, 0 open issues, saved to Omega memory |
+| [7–22](runs/omega-sonar-verify.log#L7-L22) | `ScannerAgent` → `HardenerAgent` → `VerifierAgent`, with a SQLite checkpoint after each step |
+| [22–23](runs/omega-sonar-verify.log#L22-L23) | The process was stopped with `kill -9` during `docker build`, then started again |
+| [24–31](runs/omega-sonar-verify.log#L24-L31) | The restart found the checkpoint and read the baseline and the patch back from Omega memory |
+| [35](runs/omega-sonar-verify.log#L35) | The distroless candidate could not start (`node` not in `$PATH`), so it was quarantined |
+| [44](runs/omega-sonar-verify.log#L44) | OSV sweep `ok`: 453 packages, 10,289 advisories |
+| [51–83](runs/omega-sonar-verify.log#L51-L83) | A second run skipped the failed strategy and finalized the service: 379.15 → 43.78 MB, 3,168 → 73 critical and high findings, scanner agreement 74 / 1 / 22 |
 
 ## Run it locally
 

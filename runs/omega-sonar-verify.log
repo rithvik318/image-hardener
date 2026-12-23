@@ -1,0 +1,83 @@
+[2026-12-23T19:00:11.917Z] [INFO] Omega runtime ready {"agents":["ScannerAgent","HardenerAgent","VerifierAgent","ReporterAgent"],"durable":true,"memoryRecords":0}
+[2026-12-23T19:00:11.929Z] [INFO] Shift started {"commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"services":["svc-orders-node"]}
+[2026-12-23T19:00:11.929Z] [INFO] ScannerAgent started {"subject":"SonarQube Cloud"}
+[2026-12-23T19:00:12.221Z] [INFO] SonarQube Cloud status {"projectKey":"rithvik318_image-hardener","qualityGate":"OK","failedConditions":[],"openIssues":0}
+[2026-12-23T19:00:12.237Z] [INFO] ScannerAgent finished {"subject":"SonarQube Cloud","receipts":[],"promotions":[]}
+[2026-12-23T19:00:12.336Z] [INFO] Saved to Omega memory: sonarqube {"memoryId":"mem_c28538c8-0c0d-45b4-b91b-e29e61c5c95f","summary":"Quality gate OK, 0 open issues"}
+[2026-12-23T19:00:12.337Z] [INFO] ScannerAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:00:16.734Z] [INFO] Baseline measured {"service":"svc-orders-node","sizeMb":379.15,"criticalHigh":3168,"packages":687}
+[2026-12-23T19:00:16.744Z] [INFO] ScannerAgent finished {"subject":"svc-orders-node","receipts":[],"promotions":[]}
+[2026-12-23T19:00:16.889Z] [INFO] Handoff ScannerAgent -> HardenerAgent {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"memoryId":"mem_f37d472a-8466-4e6a-8d05-d055f3adf6f2"}
+[2026-12-23T19:00:16.898Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"step":"scanned"}
+[2026-12-23T19:00:16.901Z] [INFO] Strategy chosen {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"strategy":"distroless_nonroot","alreadyFailed":[]}
+[2026-12-23T19:00:16.910Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"step":"planned"}
+[2026-12-23T19:00:16.910Z] [INFO] HardenerAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:00:17.142Z] [INFO] Created isolated worktree {"worktreePath":"/home/rithvik/image-hardener/.worktrees/svc-orders-node","branch":"hardening/svc-orders-node"}
+[2026-12-23T19:00:17.143Z] [INFO] Running Tirion worker {"service":"svc-orders-node","model":"gemini-3.5-flash-lite","strategy":"distroless_nonroot"}
+[2026-12-23T19:00:42.647Z] [INFO] Tirion worker finished {"service":"svc-orders-node","model":"gemini-3.5-flash-lite","exitCode":0,"tokens":{"input":73971,"output":328},"changedFiles":["services/svc-orders-node/Dockerfile"]}
+[2026-12-23T19:00:42.657Z] [INFO] HardenerAgent finished {"subject":"svc-orders-node","receipts":[],"promotions":[]}
+[2026-12-23T19:00:42.670Z] [INFO] Handoff HardenerAgent -> VerifierAgent {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"memoryId":"mem_8da050d6-54d2-4f61-93ae-eb431a1df12b"}
+[2026-12-23T19:00:42.675Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"step":"patched"}
+[2026-12-23T19:00:42.675Z] [INFO] VerifierAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:00:42.683Z] [INFO] Building candidate image {"imageRef":"image-hardener/svc-orders-node:hardened"}
+[2026-12-23T19:00:43.922Z] [INFO] Omega runtime ready {"agents":["ScannerAgent","HardenerAgent","VerifierAgent","ReporterAgent"],"durable":true,"memoryRecords":3}
+[2026-12-23T19:00:43.924Z] [WARN] Unfinished run found, resuming it {"commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"sweepsDone":0}
+[2026-12-23T19:00:43.925Z] [INFO] Shift resumed {"commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"services":["svc-orders-node"]}
+[2026-12-23T19:00:43.925Z] [INFO] ScannerAgent started {"subject":"SonarQube Cloud"}
+[2026-12-23T19:00:44.356Z] [INFO] SonarQube Cloud status {"projectKey":"rithvik318_image-hardener","qualityGate":"OK","failedConditions":[],"openIssues":0}
+[2026-12-23T19:00:44.363Z] [INFO] ScannerAgent finished {"subject":"SonarQube Cloud","receipts":[],"promotions":[]}
+[2026-12-23T19:00:44.459Z] [INFO] Saved to Omega memory: sonarqube {"memoryId":"mem_606dd738-810c-4d25-99ef-c929f66e8567","summary":"Quality gate OK, 0 open issues"}
+[2026-12-23T19:00:44.460Z] [INFO] Resumed: baseline read from Omega memory {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"sizeMb":379.15,"criticalHigh":3168}
+[2026-12-23T19:00:44.461Z] [INFO] Resumed: patch read from Omega memory {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"strategy":"distroless_nonroot","changedFiles":["services/svc-orders-node/Dockerfile"]}
+[2026-12-23T19:00:44.461Z] [INFO] VerifierAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:00:44.467Z] [INFO] Building candidate image {"imageRef":"image-hardener/svc-orders-node:hardened"}
+[2026-12-23T19:00:47.230Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"step":"candidate_built"}
+[2026-12-23T19:00:47.839Z] [INFO] Verdict {"service":"svc-orders-node","status":"quarantined","verdict":"start_failed","reason":"docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"node\": executable file not found in $PATH: unknown","strategy":"distroless_nonroot","sizeMbBefore":379.15,"candidateSizeMb":48.17,"cveBefore":3168,"tokens":74299,"packages":687}
+[2026-12-23T19:00:47.853Z] [INFO] VerifierAgent finished {"subject":"svc-orders-node","receipts":[],"promotions":[]}
+[2026-12-23T19:00:47.983Z] [INFO] Handoff VerifierAgent -> ReporterAgent {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"memoryId":"mem_6e9f2f3e-dbda-431b-9bc0-f5367d7960be"}
+[2026-12-23T19:00:47.987Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1,"step":"quarantined"}
+[2026-12-23T19:00:47.993Z] [INFO] ReporterAgent started {"subject":"morning report"}
+[2026-12-23T19:00:48.006Z] [INFO] Morning report written {"finalized":0,"quarantined":1,"tokens":74299,"size":{"before":0,"after":0},"cves":{"before":0,"after":0},"verdicts":{"passed":0,"no_change":0,"out_of_scope":0,"build_failed":0,"start_failed":1,"health_failed":0,"scan_failed":0,"strategies_exhausted":0,"agent_error":0},"consensus":{"3/3":0,"2/3":0,"1/3":0},"consensusServices":0,"followUps":["Investigate svc-orders-node: docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"node\": executable file not found in $PATH: unknown"]}
+[2026-12-23T19:00:48.020Z] [INFO] ReporterAgent finished {"subject":"morning report","receipts":[],"promotions":[]}
+[2026-12-23T19:00:48.022Z] [INFO] ScannerAgent started {"subject":"maintenance sweep 1"}
+[2026-12-23T19:01:32.026Z] [INFO] ScannerAgent finished {"subject":"maintenance sweep 1","receipts":[],"promotions":[]}
+[2026-12-23T19:01:32.028Z] [INFO] Maintenance sweep finished {"cycle":1,"headSha":"48582ea408b15a84d95a379332dfaf167c642199","osvStatus":"ok","osvPackages":453,"osvAdvisories":10289,"newAdvisories":[]}
+[2026-12-23T19:01:32.063Z] [INFO] Saved to Omega memory: sweeps {"memoryId":"mem_af52106a-1994-4021-80b1-9293d736e388","summary":"Sweep 1: OSV ok, 10289 advisories"}
+[2026-12-23T19:01:32.063Z] [INFO] ReporterAgent started {"subject":"morning report"}
+[2026-12-23T19:01:32.071Z] [INFO] Morning report written {"finalized":0,"quarantined":1,"tokens":74299,"size":{"before":0,"after":0},"cves":{"before":0,"after":0},"verdicts":{"passed":0,"no_change":0,"out_of_scope":0,"build_failed":0,"start_failed":1,"health_failed":0,"scan_failed":0,"strategies_exhausted":0,"agent_error":0},"consensus":{"3/3":0,"2/3":0,"1/3":0},"consensusServices":0,"followUps":["Investigate svc-orders-node: docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"node\": executable file not found in $PATH: unknown"]}
+[2026-12-23T19:01:32.075Z] [INFO] ReporterAgent finished {"subject":"morning report","receipts":[],"promotions":[]}
+[2026-12-23T19:01:32.081Z] [INFO] Shift finished {"commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":1}
+[2026-12-23T19:01:32.975Z] [INFO] Omega runtime ready {"agents":["ScannerAgent","HardenerAgent","VerifierAgent","ReporterAgent"],"durable":true,"memoryRecords":7}
+[2026-12-23T19:01:32.982Z] [INFO] Shift started {"commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"services":["svc-orders-node"]}
+[2026-12-23T19:01:32.982Z] [INFO] ScannerAgent started {"subject":"SonarQube Cloud"}
+[2026-12-23T19:01:33.437Z] [INFO] SonarQube Cloud status {"projectKey":"rithvik318_image-hardener","qualityGate":"OK","failedConditions":[],"openIssues":0}
+[2026-12-23T19:01:33.448Z] [INFO] ScannerAgent finished {"subject":"SonarQube Cloud","receipts":[],"promotions":[]}
+[2026-12-23T19:01:33.549Z] [INFO] Saved to Omega memory: sonarqube {"memoryId":"mem_b1d73282-a219-4911-b0bd-70d0674d71c5","summary":"Quality gate OK, 0 open issues"}
+[2026-12-23T19:01:33.550Z] [INFO] ScannerAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:01:35.693Z] [INFO] Baseline measured {"service":"svc-orders-node","sizeMb":379.15,"criticalHigh":3168,"packages":687}
+[2026-12-23T19:01:35.702Z] [INFO] ScannerAgent finished {"subject":"svc-orders-node","receipts":[],"promotions":[]}
+[2026-12-23T19:01:35.793Z] [INFO] Handoff ScannerAgent -> HardenerAgent {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"memoryId":"mem_cf0b853f-b05a-4c5e-89b7-6165b2e1c614"}
+[2026-12-23T19:01:35.798Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"scanned"}
+[2026-12-23T19:01:35.799Z] [INFO] Strategy chosen {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"strategy":"multi_stage_slim_nonroot","alreadyFailed":["distroless_nonroot"]}
+[2026-12-23T19:01:35.802Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"planned"}
+[2026-12-23T19:01:35.802Z] [INFO] HardenerAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:01:35.837Z] [INFO] Created isolated worktree {"worktreePath":"/home/rithvik/image-hardener/.worktrees/svc-orders-node","branch":"hardening/svc-orders-node"}
+[2026-12-23T19:01:35.837Z] [INFO] Running Tirion worker {"service":"svc-orders-node","model":"gemini-3.5-flash-lite","strategy":"multi_stage_slim_nonroot"}
+[2026-12-23T19:02:15.884Z] [INFO] Tirion worker finished {"service":"svc-orders-node","model":"gemini-3.5-flash-lite","exitCode":0,"tokens":{"input":49233,"output":354},"changedFiles":["services/svc-orders-node/Dockerfile"]}
+[2026-12-23T19:02:15.895Z] [INFO] HardenerAgent finished {"subject":"svc-orders-node","receipts":[],"promotions":[]}
+[2026-12-23T19:02:15.920Z] [INFO] Handoff HardenerAgent -> VerifierAgent {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"memoryId":"mem_f4d6f93b-af08-40a7-a04f-9240d9bbb360"}
+[2026-12-23T19:02:15.926Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"patched"}
+[2026-12-23T19:02:15.927Z] [INFO] VerifierAgent started {"subject":"svc-orders-node"}
+[2026-12-23T19:02:15.938Z] [INFO] Building candidate image {"imageRef":"image-hardener/svc-orders-node:hardened"}
+[2026-12-23T19:02:20.223Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"candidate_built"}
+[2026-12-23T19:02:22.108Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"smoke_tested"}
+[2026-12-23T19:02:23.323Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"rescanned"}
+[2026-12-23T19:02:29.780Z] [INFO] Verdict {"service":"svc-orders-node","status":"finalized","verdict":"passed","reason":"Built, answered the health check and was rescanned","strategy":"multi_stage_slim_nonroot","sizeMbBefore":379.15,"candidateSizeMb":43.78,"cveBefore":3168,"cveAfter":73,"consensus":{"3/3":74,"2/3":1,"1/3":22},"tokens":49587,"packages":291}
+[2026-12-23T19:02:29.805Z] [INFO] VerifierAgent finished {"subject":"svc-orders-node","receipts":["passed"],"promotions":["promote"]}
+[2026-12-23T19:02:29.810Z] [INFO] Saved the verified patch {"file":"/home/rithvik/image-hardener/runs/tmp/omega-sonar-verify/patches/svc-orders-node-run2.patch"}
+[2026-12-23T19:02:29.837Z] [INFO] Handoff VerifierAgent -> ReporterAgent {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"memoryId":"mem_adea6d56-321c-42ae-8fd6-72421033d0dd"}
+[2026-12-23T19:02:29.845Z] [INFO] Checkpoint saved {"service":"svc-orders-node","commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2,"step":"finalized"}
+[2026-12-23T19:02:29.855Z] [INFO] ReporterAgent started {"subject":"morning report"}
+[2026-12-23T19:02:29.866Z] [INFO] Morning report written {"finalized":1,"quarantined":0,"tokens":49587,"size":{"before":379.15,"after":43.78},"cves":{"before":3168,"after":73},"verdicts":{"passed":1,"no_change":0,"out_of_scope":0,"build_failed":0,"start_failed":0,"health_failed":0,"scan_failed":0,"strategies_exhausted":0,"agent_error":0},"consensus":{"3/3":74,"2/3":1,"1/3":22},"consensusServices":1,"followUps":[]}
+[2026-12-23T19:02:29.872Z] [INFO] ReporterAgent finished {"subject":"morning report","receipts":[],"promotions":[]}
+[2026-12-23T19:02:29.875Z] [INFO] Shift finished {"commitSha":"48582ea408b15a84d95a379332dfaf167c642199","cycle":2}
