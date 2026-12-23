@@ -38,7 +38,7 @@ export async function runScannerWithRetry(cmd: string, timeoutMs = 30000): Promi
 export async function measureImageSize(imageName: string): Promise<{ sizeBytes: number; sizeMb: number }> {
   try {
     const { stdout } = await execAsync(`docker image inspect --format '{{.Size}}' ${imageName}`);
-    const sizeBytes = parseInt(stdout.trim(), 10) || 0;
+    const sizeBytes = Number.parseInt(stdout.trim(), 10) || 0;
     const sizeMb = Number((sizeBytes / (1024 * 1024)).toFixed(2));
     return { sizeBytes, sizeMb };
   } catch (err: any) {

@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
@@ -18,7 +18,7 @@ function getFlagValue(name: string): string | undefined {
 
 function getCommitSha(): string {
   try {
-    return execSync("git rev-parse --short HEAD", { cwd: path.resolve("..") })
+    return execFileSync("/usr/bin/git", ["rev-parse", "--short", "HEAD"], { cwd: path.resolve("..") })
       .toString()
       .trim();
   } catch {
@@ -28,7 +28,7 @@ function getCommitSha(): string {
 
 function getTrivyCritHigh(imageRef: string): number {
   try {
-    const out = execSync(
+    const out = execFileSync(
       `trivy image --quiet --format json --severity CRITICAL,HIGH "${imageRef}"`,
       {
         maxBuffer: 25 * 1024 * 1024,
@@ -52,10 +52,10 @@ async function ensureBaselineImage(
 ): Promise<{ imageRef: string; sizeMb: number }> {
   const imageRef = `image-hardener/${svcName}:baseline`;
   try {
-    execSync(`docker image inspect "${imageRef}"`, { stdio: "ignore" });
+    execFileSync(`docker image inspect "${imageRef}"`, { stdio: "ignore" });
   } catch {
     logger.info("Building baseline image", { svcName, imageRef });
-    execSync(`docker build -t "${imageRef}" .`, {
+    execFileSync(`docker build -t "${imageRef}" .`, {
       cwd: servicePath,
       stdio: "pipe",
       maxBuffer: 10 * 1024 * 1024,
@@ -203,7 +203,7 @@ async function main() {
     store.setStep(svc.name, commitSha, recovery.cycle, "planned");
 
     const worktreePath = await worker.prepareWorktree(svc.name);
-    const prompt = `Harden service ${svc.name} located at ${svc.path} using strategy ${strategy}. Update Dockerfile to multi-stage build, minimal alpine/distroless/slim base image, non-root USER, and exec-form entrypoint while keeping GET /health returning 200. Only modify files under services/${svc.name}/.`;
+    const prompt = `Harden service ${svc.name} located at ${svc.path} using strategy ${strategy}. Update Dockerfile to multi-stage build, minimal alpine/distroless/slim base image, non-root USER, and exec-form entrypoint while keeping GET /health returning 200. Only edit services/${svc.name}/Dockerfile and exit immediately; do NOT run npm install, node server.js, docker build, or git commit.`;
 
     const workerRes = await worker.runTirionWorker(worktreePath, prompt);
     totalTokensUsed +=
@@ -318,10 +318,7 @@ async function main() {
     const headSha = getCommitSha();
     let osvStatus = "unknown";
     try {
-      const out = execSync(
-        "curl -sS -o /dev/null -w \"%{http_code}\" https://api.osv.dev/v1/query -X POST -d '{}'",
-        { timeout: 10000 },
-      )
+      const out = execFileSync("/usr/bin/curl", ["-sS", "-o", "/dev/null", "-w", "%{http_code}", "https://api.osv.dev/v1/query", "-X", "POST", "-d", "{}"], { timeout: 10000 })
         .toString()
         .trim();
       osvStatus = `http_${out}`;

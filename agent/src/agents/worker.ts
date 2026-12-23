@@ -1,4 +1,4 @@
-import { exec, execFile, execSync } from "node:child_process";
+import { exec, execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import os from "node:os";
@@ -60,7 +60,7 @@ export class Worker {
 
   public validateDiffScope(worktreePath: string, serviceName: string): boolean {
     try {
-      const output = execSync("git diff --name-only HEAD", {
+      const output = execFileSync("/usr/bin/git", ["diff", "--name-only", "HEAD"], {
         cwd: worktreePath,
       })
         .toString()

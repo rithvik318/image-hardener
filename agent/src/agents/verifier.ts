@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
+import crypto from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import { logger } from "../logger.js";
@@ -22,10 +23,10 @@ export class Verifier {
   public cleanOrphanedContainers(): void {
     try {
       const output = String(
-        execFileSync("docker", ["ps", "-a", "-q", "--filter", "label=image-hardener.run=true"]),
+        execFileSync("/usr/bin/docker", ["ps", "-a", "-q", "--filter", "label=image-hardener.run=true"]),
       ).trim();
       if (output) {
-        execFileSync("docker", ["rm", "-f", ...output.split("\n").filter(Boolean)]);
+        execFileSync("/usr/bin/docker", ["rm", "-f", ...output.split("\n").filter(Boolean)]);
         logger.info("Cleaned orphaned containers");
       }
     } catch (err: any) {
@@ -50,13 +51,13 @@ export class Verifier {
         imageName,
         buildContextPath,
       });
-      await execFileAsync("docker", ["build", "-t", imageName, "."], {
+      await execFileAsync("/usr/bin/docker", ["build", "-t", imageName, "."], {
         cwd: buildContextPath,
         maxBuffer: 10 * 1024 * 1024,
       });
       const imageSize = await measureImageSize(imageName);
-      const freePort = 30000 + Math.floor(Math.random() * 10000);
-      await execFileAsync("docker", ["run", "-d", "--name", containerName, "--label", "image-hardener.run=true", "-p", `${freePort}:${containerPort}`, "-m", "512m", imageName]);
+      const freePort = crypto.randomInt(30000, 40000);
+      await execFileAsync("/usr/bin/docker", ["run", "-d", "--name", containerName, "--label", "image-hardener.run=true", "-p", `${freePort}:${containerPort}`, "-m", "512m", imageName]);
 
       let healthOk = false;
       let healthStatus = 0;
@@ -160,8 +161,8 @@ export class Verifier {
         error: err.message,
       };
     } finally {
-      await execFileAsync("docker", ["rm", "-f", containerName]).catch(() => {});
-      await execFileAsync("docker", ["image", "prune", "-f"]).catch(() => {});
+      await execFileAsync("/usr/bin/docker", ["rm", "-f", containerName]).catch(() => {});
+      await execFileAsync("/usr/bin/docker", ["image", "prune", "-f"]).catch(() => {});
     }
   }
 }
