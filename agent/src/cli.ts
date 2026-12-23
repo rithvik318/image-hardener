@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { config } from "./config.js";
 import { store } from "./store.js";
@@ -26,10 +27,18 @@ function getCommitSha(): string {
   }
 }
 
+// Fixed locations only, so a writable PATH entry can't substitute the binary.
+const TRIVY_PATHS = [
+  "/usr/local/bin/trivy",
+  "/usr/bin/trivy",
+  path.join(os.homedir(), ".local/bin/trivy"),
+];
+const trivyPath = TRIVY_PATHS.find((p) => fs.existsSync(p)) ?? TRIVY_PATHS[0];
+
 function getTrivyCritHigh(imageRef: string): number {
   try {
     const out = execFileSync(
-      "trivy",
+      trivyPath,
       ["image", "--quiet", "--format", "json", "--severity", "CRITICAL,HIGH", imageRef],
       {
         maxBuffer: 25 * 1024 * 1024,

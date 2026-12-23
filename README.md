@@ -117,7 +117,7 @@ sequenceDiagram
 
 ## Run it locally
 
-**You need:** Linux or WSL2, Node 22+, Docker, [Trivy](https://trivy.dev/), Git, `curl`, and the Tirion CLI signed in with a Google provider profile.
+**You need:** Linux or WSL2, Node 22+, Docker, [Trivy](https://trivy.dev/) (in `/usr/local/bin`, `/usr/bin` or `~/.local/bin`), Git, `curl`, and the Tirion CLI signed in with a Google provider profile.
 
 The recorded shift ran on commit `dff3f9a`. `main` adds the post-shift SonarQube fixes. Baseline measurement and `kill -9` recovery were re-tested on `main`, but a full shift has not been re-run there.
 
