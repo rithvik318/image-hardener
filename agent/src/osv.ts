@@ -16,12 +16,24 @@ export interface OsvResult {
   error?: string;
 }
 
+interface OsvQuery {
+  package: { ecosystem: string; name: string };
+  version: string;
+  page_token?: string;
+}
+
+interface OsvBatch {
+  queries: OsvQuery[];
+}
+
 interface OsvBatchResponse {
-  results?: { vulns?: { id: string }[] }[];
+  results?: { vulns?: { id: string }[]; next_page_token?: string }[];
 }
 
 /** Splits the inventory into valid batches. No usable packages, no request. */
-export function buildOsvBatches(packages: readonly PackageVersion[]) {
+export function buildOsvBatches(
+  packages: readonly PackageVersion[],
+): OsvBatch[] {
   const unique = new Map<string, PackageVersion>();
   for (const item of packages) {
     if (item.ecosystem && item.name && item.version) {
@@ -32,7 +44,7 @@ export function buildOsvBatches(packages: readonly PackageVersion[]) {
     package: { ecosystem, name },
     version,
   }));
-  const batches: { queries: typeof queries }[] = [];
+  const batches: OsvBatch[] = [];
   for (let start = 0; start < queries.length; start += OSV_BATCH_LIMIT) {
     batches.push({ queries: queries.slice(start, start + OSV_BATCH_LIMIT) });
   }
@@ -43,6 +55,18 @@ export function parseOsvAdvisories(body: OsvBatchResponse): string[] {
   return (body.results ?? []).flatMap((result) =>
     (result.vulns ?? []).map((vulnerability) => vulnerability.id),
   );
+}
+
+/** Long answers come in pages. This asks for the next page of each one. */
+export function nextPage(
+  batch: OsvBatch,
+  body: OsvBatchResponse,
+): OsvBatch | undefined {
+  const queries = batch.queries.flatMap((query, index) => {
+    const token = body.results?.[index]?.next_page_token;
+    return token ? [{ ...query, page_token: token }] : [];
+  });
+  return queries.length > 0 ? { queries } : undefined;
 }
 
 export async function queryOsv(
@@ -56,7 +80,8 @@ export async function queryOsv(
   }
   const advisories = new Set<string>();
   try {
-    for (const batch of batches) {
+    const pending = [...batches];
+    for (let batch = pending.shift(); batch; batch = pending.shift()) {
       const response = await request(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -66,6 +91,8 @@ export async function queryOsv(
       if (!response.ok) throw new Error(`OSV returned ${response.status}`);
       const body = (await response.json()) as OsvBatchResponse;
       for (const id of parseOsvAdvisories(body)) advisories.add(id);
+      const next = nextPage(batch, body);
+      if (next) pending.push(next);
     }
   } catch (error) {
     return {

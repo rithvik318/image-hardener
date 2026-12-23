@@ -56,6 +56,22 @@ test("queryOsv posts the batch and collects distinct advisories", async () => {
   );
 });
 
+test("queryOsv follows result pages", async () => {
+  const { request, calls } = fakeFetch((_, init) => {
+    const [query] = JSON.parse(String(init?.body)).queries;
+    return json({
+      results: [
+        query.page_token
+          ? { vulns: [{ id: "GHSA-2" }] }
+          : { vulns: [{ id: "GHSA-1" }], next_page_token: "p2" },
+      ],
+    });
+  });
+  const result = await queryOsv([express], request);
+  assert.deepEqual(result.advisories, ["GHSA-1", "GHSA-2"]);
+  assert.equal(calls.length, 2);
+});
+
 test("queryOsv reports a failed request", async () => {
   const { request } = fakeFetch(() => json({}, 400));
   const result = await queryOsv([express], request);

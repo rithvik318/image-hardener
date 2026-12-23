@@ -27,6 +27,8 @@ export interface Dependencies {
   healthTimeoutMs?: number;
 }
 
+const REAL_DEPENDENCIES: Dependencies = { run: runCommand, request: fetch };
+
 interface SweepMemory {
   commitSha: string;
   run: number;
@@ -63,7 +65,7 @@ export class Shift {
 
   static async open(
     config: Config,
-    dependencies: Dependencies = { run: runCommand, request: fetch },
+    dependencies: Dependencies = REAL_DEPENDENCIES,
   ): Promise<Shift> {
     const logger = new Logger(config.runsDir, config.logFile);
     const { stdout } = await dependencies.run(
