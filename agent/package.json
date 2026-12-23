@@ -5,7 +5,9 @@
   "main": "dist/cli.js",
   "scripts": {
     "build": "tsc",
-    "test": "node --test dist/tests/*.test.js",
+    "typecheck": "tsc --project tsconfig.test.json",
+    "test": "node --import tsx --test \"tests/*.test.ts\"",
+    "test:coverage": "mkdir -p coverage && node --import tsx --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"tests/*.test.ts\" && sed -i \"s|^SF:src/|SF:agent/src/|\" coverage/lcov.info",
     "shift": "node dist/cli.js"
   },
   "dependencies": {
@@ -19,5 +21,6 @@
     "@types/node": "latest",
     "tsx": "latest",
     "typescript": "latest"
-  }
+  },
+  "type": "module"
 }

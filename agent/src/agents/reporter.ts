@@ -1,104 +1,175 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { logger } from '../logger.js';
+import fs from "node:fs";
+import path from "node:path";
+import type { Logger } from "../logger.js";
+import type { ServiceResult } from "../results.js";
+import type { SonarStatus } from "../sonarClient.js";
+import { buildSummary, type ShiftSummary, type SweepResult } from "../summary.js";
 
-export class Reporter {
-  private runsDir = path.resolve('runs');
-
-  constructor() {
-    fs.mkdirSync(this.runsDir, { recursive: true });
-  }
-
-  private escapeHtml(str: string): string {
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
-  public generateReports(data: {
-    services: Array<{ name: string; status: string; sizeMbBefore: number; sizeMbAfter: number; cveBefore: number; cveAfter: number; reason?: string }>;
-    totalTokens: number;
-    consensusSummary: { '3/3': number; '2/3': number; '1/3': number };
-    events: Array<{ timestamp: string; level: string; message: string }>;
-  }): void {
-    const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>ImageHardener Night Shift Report</title>
-  <style>
-    body { background-color: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; }
-    h1, h2 { color: #f0f6fc; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
-    .card { background-color: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border: 1px solid #30363d; padding: 8px 12px; text-align: left; }
-    th { background-color: #21262d; }
-    .badge-success { background-color: #238636; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
-    .badge-danger { background-color: #da3633; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <h1>ImageHardener Night Shift Report</h1>
-  <div class="card">
-    <h2>Summary Metrics</h2>
-    <p>Total Tirion Tokens Used: <strong>${data.totalTokens}</strong></p>
-    <p>3/3 Consensus Vulnerabilities: <strong>${data.consensusSummary['3/3']}</strong> | 2/3: <strong>${data.consensusSummary['2/3']}</strong> | 1/3 (Disagreements): <strong>${data.consensusSummary['1/3']}</strong></p>
-  </div>
-  <div class="card">
-    <h2>Service Status</h2>
-    <table>
-      <tr><th>Service</th><th>Status</th><th>Size (Before &rarr; After)</th><th>CVEs (Before &rarr; After)</th><th>Notes</th></tr>
-      ${data.services.map(s => `
-        <tr>
-          <td>${this.escapeHtml(s.name)}</td>
-          <td><span class="${s.status === 'finalized' ? 'badge-success' : 'badge-danger'}">${this.escapeHtml(s.status)}</span></td>
-          <td>${s.sizeMbBefore} MB &rarr; ${s.sizeMbAfter} MB</td>
-          <td>${s.cveBefore} &rarr; ${s.cveAfter}</td>
-          <td>${this.escapeHtml(s.reason || 'Successfully hardened')}</td>
-        </tr>
-      `).join('')}
-    </table>
-  </div>
-  <div class="card">
-    <h2>Crash-Recovery Timeline & Events</h2>
-    <ul>
-      ${data.events.slice(-20).map(e => `<li>[${this.escapeHtml(e.timestamp)}] <strong>${this.escapeHtml(e.level)}</strong>: ${this.escapeHtml(e.message)}</li>`).join('')}
-    </ul>
-  </div>
-  <div class="card">
-    <h2>What Went Wrong / Honest Disclosures</h2>
-    <p>Some tools (e.g., media traps) lack required runtime shared libraries in ultra-minimal distroless/alpine tiers, handled gracefully by quarantine fallback without breaking production builds.</p>
-  </div>
-</body>
-</html>`;
-
-    const md = `# ImageHardener Night Shift Report
-
-## Summary Metrics
-- **Total Tirion Tokens Used**: ${data.totalTokens}
-- **Consensus Buckets**: 3/3 (${data.consensusSummary['3/3']}), 2/3 (${data.consensusSummary['2/3']}), 1/3 (${data.consensusSummary['1/3']})
-
-## Service Status
-| Service | Status | Size (Before -> After) | CVEs (Before -> After) | Notes |
-|---|---|---|---|---|
-${data.services.map(s => `| ${s.name} | ${s.status} | ${s.sizeMbBefore} MB -> ${s.sizeMbAfter} MB | ${s.cveBefore} -> ${s.cveAfter} | ${s.reason || 'Hardened'} |`).join('\n')}
-
-## Honest Disclosures & Challenges
-- Maintained strict isolation and diff scopes.
-- Quarantined unfixable container configurations cleanly.
-`;
-
-    try {
-      fs.writeFileSync(path.join(this.runsDir, 'report.html'), html, 'utf8');
-      fs.writeFileSync(path.join(this.runsDir, 'report.md'), md, 'utf8');
-      logger.info('Generated HTML & Markdown reports successfully');
-    } catch (err: any) {
-      logger.error('Failed to write reports', { error: err.message });
-    }
-  }
+export interface ReportInput {
+  commitSha: string;
+  cycle: number;
+  results: ServiceResult[];
+  sonar?: SonarStatus;
+  sweeps: SweepResult[];
 }
 
-export const reporter = new Reporter();
+const NOT_MEASURED = "not measured";
+
+function change(before?: number, after?: number, unit = ""): string {
+  if (before === undefined) return NOT_MEASURED;
+  const end = after === undefined ? NOT_MEASURED : `${after}${unit}`;
+  return `${before}${unit} → ${end}`;
+}
+
+function sonarLine(sonar: SonarStatus | undefined): string {
+  if (!sonar) return "SonarQube Cloud: status could not be read";
+  return `SonarQube Cloud: quality gate ${sonar.qualityGate}, ${sonar.openIssues} open issue(s)`;
+}
+
+function overview(summary: ShiftSummary, input: ReportInput): string[] {
+  const { size, cves, consensus } = summary;
+  const verdicts = Object.entries(summary.verdicts)
+    .filter(([, count]) => count > 0)
+    .map(([verdict, count]) => `${verdict} ${count}`);
+  const compared = summary.consensusServices
+    ? `3/3 ${consensus["3/3"]}, 2/3 ${consensus["2/3"]}, 1/3 ${consensus["1/3"]} (${summary.consensusServices} rescanned image(s))`
+    : "no candidate was compared";
+  return [
+    `Finalized: ${summary.finalized}, quarantined: ${summary.quarantined}`,
+    `Finalized image size: ${change(Number(size.before.toFixed(2)), Number(size.after.toFixed(2)), " MB")}`,
+    `Critical and high findings in finalized images (Trivy): ${change(cves.before, cves.after)}`,
+    `Verdicts: ${verdicts.join(", ") || "none"}`,
+    `Scanner agreement on critical and high findings (Trivy, Grype, OSV): ${compared}`,
+    sonarLine(input.sonar),
+    `Maintenance sweeps: ${input.sweeps.length}`,
+    `Tokens used by Tirion: ${summary.tokens}`,
+  ];
+}
+
+const DISCLOSURES = [
+  "Finalized means the image built, answered its health check and was rescanned. Nothing was merged or deployed.",
+  "Quarantined services keep their original image. Their candidate numbers are not counted as savings.",
+  "Findings that remain after hardening are still open.",
+];
+
+const COLUMNS = [
+  "Service",
+  "Status",
+  "Strategy",
+  "Size, baseline → candidate",
+  "Critical + high, baseline → candidate",
+  "Reason",
+];
+
+function rows(results: readonly ServiceResult[]): string[][] {
+  return results.map((result) => [
+    result.service,
+    result.status,
+    result.strategy,
+    change(result.sizeMbBefore, result.candidateSizeMb, " MB"),
+    change(result.cveBefore, result.cveAfter),
+    result.reason,
+  ]);
+}
+
+function sections(input: ReportInput) {
+  const summary = buildSummary(input.results, input.sonar, input.sweeps);
+  const quarantined = input.results
+    .filter((result) => result.status === "quarantined")
+    .map((result) => `${result.service} (${result.verdict}): ${result.reason}`);
+  const lists: [title: string, items: string[]][] = [
+    ["Summary", overview(summary, input)],
+    ["Follow-up tasks", summary.followUps],
+    ["Quarantine log", quarantined],
+    ["What these results mean", DISCLOSURES],
+  ];
+  return lists.map(([title, items]) => ({
+    title,
+    items: items.length > 0 ? items : ["None"],
+  }));
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function escapeCell(value: string): string {
+  return value.replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
+}
+
+export function renderMarkdown(input: ReportInput): string {
+  const table = [COLUMNS, COLUMNS.map(() => "---"), ...rows(input.results)]
+    .map((row) => `| ${row.map(escapeCell).join(" | ")} |`)
+    .join("\n");
+  const lists = sections(input)
+    .map(
+      ({ title, items }) =>
+        `## ${title}\n\n${items.map((item) => `- ${item}`).join("\n")}`,
+    )
+    .join("\n\n");
+  return `# ImageHardener morning report\n\nCommit \`${input.commitSha}\`, run ${input.cycle}\n\n## Services\n\n${table}\n\n${lists}\n`;
+}
+
+export function renderHtml(input: ReportInput): string {
+  const cells = (tag: string, row: string[]) =>
+    `<tr>${row.map((cell) => `<${tag}>${escapeHtml(cell)}</${tag}>`).join("")}</tr>`;
+  const lists = sections(input)
+    .map(
+      ({ title, items }) =>
+        `<h2>${title}</h2>\n<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`,
+    )
+    .join("\n");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImageHardener morning report</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 72rem; margin: 2rem auto; padding: 0 1rem; color: #1c2430; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #d5dbe3; padding: .5rem; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>ImageHardener morning report</h1>
+<p>Commit <code>${escapeHtml(input.commitSha)}</code>, run ${input.cycle}</p>
+<h2>Services</h2>
+<div class="table"><table>
+<thead>${cells("th", COLUMNS)}</thead>
+<tbody>${rows(input.results)
+    .map((row) => cells("td", row))
+    .join("\n")}</tbody>
+</table></div>
+${lists}
+</body>
+</html>
+`;
+}
+
+/** Writes the morning handover, including everything that went wrong. */
+export class ReporterAgent {
+  constructor(
+    private readonly runsDir: string,
+    private readonly logger: Logger,
+  ) {}
+
+  write(input: ReportInput): ShiftSummary {
+    fs.writeFileSync(
+      path.join(this.runsDir, "report.md"),
+      renderMarkdown(input),
+    );
+    fs.writeFileSync(
+      path.join(this.runsDir, "report.html"),
+      renderHtml(input),
+    );
+    const summary = buildSummary(input.results, input.sonar, input.sweeps);
+    this.logger.info("Morning report written", { ...summary });
+    return summary;
+  }
+}

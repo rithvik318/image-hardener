@@ -19,6 +19,8 @@ __pycache__/
 .grype-cache/
 scan-cache/
 runs/tmp/
+agent/runs/omega/
+agent/coverage/
 
 # Logs, except run evidence, which is committed
 *.log

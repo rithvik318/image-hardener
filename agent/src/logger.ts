@@ -1,41 +1,41 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
+
+export type LogMeta = Record<string, unknown>;
 
 export class Logger {
-  private logFile: string;
-  private jsonlFile: string;
+  private readonly logFile: string;
+  private readonly jsonlFile: string;
 
-  constructor(runsDir: string = 'runs') {
+  constructor(runsDir: string, logFile?: string) {
+    this.logFile = logFile ?? path.join(runsDir, "night-shift.log");
+    this.jsonlFile = path.join(runsDir, "events.jsonl");
     fs.mkdirSync(runsDir, { recursive: true });
-    this.logFile = path.join(runsDir, 'night-shift.log');
-    this.jsonlFile = path.join(runsDir, 'events.jsonl');
+    fs.mkdirSync(path.dirname(this.logFile), { recursive: true });
   }
 
-  log(level: string, message: string, meta?: Record<string, any>) {
+  info(message: string, meta?: LogMeta): void {
+    this.write("info", message, meta);
+  }
+
+  warn(message: string, meta?: LogMeta): void {
+    this.write("warn", message, meta);
+  }
+
+  error(message: string, meta?: LogMeta): void {
+    this.write("error", message, meta);
+  }
+
+  private write(level: string, message: string, meta?: LogMeta): void {
     const timestamp = new Date().toISOString();
-    const line = `[${timestamp}] [${level.toUpperCase()}] ${message}${meta ? ' ' + JSON.stringify(meta) : ''}\n`;
-    try {
-      fs.appendFileSync(this.logFile, line, 'utf8');
-    } catch {}
-
-    const jsonEntry = JSON.stringify({ timestamp, level, message, ...meta }) + '\n';
-    try {
-      fs.appendFileSync(this.jsonlFile, jsonEntry, 'utf8');
-    } catch {}
-  }
-
-  info(message: string, meta?: Record<string, any>) {
-    this.log('info', message, meta);
-  }
-
-  warn(message: string, meta?: Record<string, any>) {
-    this.log('warn', message, meta);
-  }
-
-  error(message: string, meta?: Record<string, any>) {
-    this.log('error', message, meta);
+    const suffix = meta ? ` ${JSON.stringify(meta)}` : "";
+    fs.appendFileSync(
+      this.logFile,
+      `[${timestamp}] [${level.toUpperCase()}] ${message}${suffix}\n`,
+    );
+    fs.appendFileSync(
+      this.jsonlFile,
+      `${JSON.stringify({ timestamp, level, message, ...meta })}\n`,
+    );
   }
 }
-
-export const logger = new Logger();
-

@@ -20,6 +20,7 @@ ImageHardener takes a set of bloated Docker services and works through them unat
 | 6-hour run log | [`runs/night-shift.log`](runs/night-shift.log) (the shift is [lines 178–300](runs/night-shift.log#L178-L300)) |
 | Same events as JSON lines | [`runs/events.jsonl`](runs/events.jsonl) |
 | Final state of each service | [`runs/state.json`](runs/state.json) |
+| Post-shift check of the Omega agents, Sonar API and crash resume | [`runs/omega-sonar-verify.log`](runs/omega-sonar-verify.log) |
 | Morning report | [`runs/report.html`](runs/report.html) (download or serve it locally to use the audio player) |
 | Voice briefing | [`runs/morning_briefing.mp3`](runs/morning_briefing.mp3) |
 | Morning report video | [`runs/morning_report_final.mp4`](runs/morning_report_final.mp4) |
@@ -43,38 +44,43 @@ ImageHardener takes a set of bloated Docker services and works through them unat
 
 ## Architecture
 
+Four named agents each run as an [Omega](https://www.npmjs.com/package/@future-agi/omega-sdk) agent process. What one agent hands to the next is an Omega memory record, and the position in the pipeline is a SQLite checkpoint.
+
 ```mermaid
 flowchart TD
-    CLI["CLI / Orchestrator<br/>Node.js + TypeScript"]
-    DB[("SQLite checkpoint store<br/>crash-safe state")]
-    MEM["Failure memory<br/>omega-memory.json"]
-    WT["Isolated Git worktree per service<br/>orders-node · analytics-py · billing-node<br/>gateway-node · auth-py · media-trap"]
-    TIR["Tirion worker<br/>gemini-3.5-flash-lite"]
-    SCOPE{"Diff only touches<br/>this service?"}
-    BUILD{"docker build"}
-    HEALTH{"Live GET /health probe"}
-    TRIVY["Trivy rescan<br/>critical + high"]
-    FIN["Finalized<br/>hardened image kept for human review"]
-    QUA["Quarantined<br/>original untouched"]
-    RUNS["runs/<br/>timestamped log · report.html · morning_briefing.mp3"]
-    GHA["GitHub Actions<br/>sonar.yml"]
-    SQ["SonarQube Cloud"]
+    CLI["Orchestrator<br/>src/shift.ts"]
+    SCAN["ScannerAgent<br/>baseline size, Trivy, SonarQube Cloud status"]
+    HARD["HardenerAgent<br/>Tirion in an isolated Git worktree"]
+    VER["VerifierAgent<br/>docker build, GET /health, Trivy rescan<br/>Trivy vs Grype vs OSV"]
+    REP["ReporterAgent<br/>morning report, follow-ups, quarantine log"]
+    OMEGA[("Omega memory<br/>handoffs, failed strategies,<br/>Sonar status, sweeps")]
+    DB[("SQLite<br/>checkpoint after every step")]
+    SQ["SonarQube Cloud API"]
+    OSV["OSV batch API"]
+    GHA["GitHub Actions<br/>types, unit tests, coverage"]
 
+    CLI --> SCAN -- baseline --> HARD -- patch --> VER -- verdict --> REP
+    SCAN & HARD & VER <--> OMEGA
+    OMEGA --> REP
     CLI <--> DB
-    CLI <--> MEM
-    CLI --> WT --> TIR --> SCOPE
-    SCOPE -- yes --> BUILD
-    SCOPE -- no --> QUA
-    BUILD -- pass --> HEALTH
-    BUILD -- fail --> QUA
-    HEALTH -- 200 OK --> TRIVY --> FIN
-    HEALTH -- timeout --> QUA
-    FIN --> RUNS
-    QUA --> RUNS
+    SQ -- quality gate, open issues --> SCAN
+    OSV --> VER
+    OSV -- maintenance sweeps --> SCAN
     GHA -- every push to main --> SQ
 ```
 
+| Agent | Input | Output |
+|---|---|---|
+| `ScannerAgent` | Service, SonarQube Cloud API | Size, severity counts and package list of the baseline image |
+| `HardenerAgent` | Baseline, strategies that already failed | A patch in a worktree, checked to touch only that service |
+| `VerifierAgent` | Patch | Finalized or quarantined, with the reason and scanner agreement |
+| `ReporterAgent` | All verdicts, Sonar status, sweeps | `report.md` and `report.html` with follow-up tasks |
+
+The final `GET /health` check runs through Omega's `verify`, so each healthy verdict rests on an Omega receipt. A strategy that was quarantined is stored in Omega memory and not tried again for that commit.
+
 ## One service, start to finish
+
+This is how the recorded shift worked, with its measured numbers. In the current code the restart also skips the baseline scan and the Tirion run if they had already finished.
 
 ```mermaid
 sequenceDiagram
@@ -117,14 +123,14 @@ sequenceDiagram
 
 ## Run it locally
 
-**You need:** Linux or WSL2, Node 22+, Docker, [Trivy](https://trivy.dev/) (in `/usr/local/bin`, `/usr/bin` or `~/.local/bin`), Git, `curl`, and the Tirion CLI signed in with a Google provider profile.
+**You need:** Linux or WSL2, Node 22.18+, Docker, [Trivy](https://trivy.dev/) and optionally [Grype](https://github.com/anchore/grype) for scanner agreement (both in `/usr/local/bin`, `/usr/bin` or `~/.local/bin`), Git, `curl`, and the Tirion CLI signed in with a Google provider profile.
 
-The recorded shift ran on commit `dff3f9a`. `main` adds the post-shift SonarQube fixes. Baseline measurement and `kill -9` recovery were re-tested on `main`, but a full shift has not been re-run there.
+The recorded shift ran on commit `dff3f9a`. The agents described above were written after it. They were tested with unit tests and the short live run in [`runs/omega-sonar-verify.log`](runs/omega-sonar-verify.log), not with another full shift.
 
 ```bash
 git clone https://github.com/rithvik318/image-hardener.git
 cd image-hardener
-cp .env.example .env          # optional, fill in SONAR_TOKEN to record the quality gate
+cp .env.example .env          # optional, SONAR_TOKEN is only needed for private projects
 set -a; . ./.env; set +a      # the CLI does not load .env by itself
 
 cd agent
@@ -139,19 +145,22 @@ npm run shift                                         # full shift: 10 cycles, 4
 node dist/cli.js --once                               # harden every service once, no sweeps
 node dist/cli.js --service svc-orders-node --once     # one service only
 node dist/cli.js --cycles 3 --interval-min 5          # shorter shift
+node dist/cli.js --status                             # checkpoints of every service
+node dist/cli.js --report-only                        # rebuild the report from Omega memory
+npm run test:coverage                                 # unit tests, no Docker or network needed
 ```
 
-The CLI prints very little. Follow it with `tail -f runs/night-shift.log`. New logs and reports are written to `agent/runs/`.
+Follow a run with `tail -f runs/night-shift.log`. Logs, reports and verified patches are written to `agent/runs/`; `--runs-dir` and `--log-file` change that, relative to the repository root.
 
 **Pull-the-plug test:**
 
 ```bash
 node dist/cli.js --service svc-orders-node --once & PID=$!
-# wait for "Running Tirion worker agent" in runs/night-shift.log, then:
+# wait for "Building candidate image" in runs/night-shift.log, then:
 kill -9 $PID
-cat runs/state.json                                   # last checkpoint, e.g. "planned"
+node dist/cli.js --status                             # last checkpoint, e.g. "patched"
 node dist/cli.js --service svc-orders-node --once
-grep "Detected stale" runs/night-shift.log            # the restart found the checkpoint
+grep "Resumed" runs/night-shift.log                   # what was read back instead of repeated
 ```
 
 **Open the recorded report**, from the root of a clone on `main`:
@@ -164,29 +173,38 @@ npx serve runs                                        # then open /report.html
 
 | Variable | Needed? | Purpose |
 |---|---|---|
-| `SONAR_TOKEN` | Optional | Reads the SonarQube Cloud quality gate during verification |
+| `SONAR_TOKEN` | Optional | Sent to SonarQube Cloud. Public projects can be read without it |
 | `SONAR_HOST_URL` | Optional | Defaults to `https://sonarcloud.io` |
 | `SONAR_PROJECT_KEY` | Optional | Defaults to `rithvik318_image-hardener` |
-| `SONAR_ORG` | Optional | Loaded into the config, not used elsewhere yet |
 | `TIRION_HOME` | Optional | Defaults to `~/.tirion` |
 
 ## Tools and attribution
 
 - **Tirion by Sonar:** the primary coding agent. During the shift it ran as the hardening worker on `google/gemini-3.5-flash-lite`. The build session shown in the demo video used GPT-4o.
-- **Omega by Future AGI:** the Omega packages are declared in `agent/package.json`. The shift's failure memory (`omega-memory.json`) is written by a small local module, `agent/src/memory.ts`, which does not call the Omega SDK yet.
-- **SonarQube Cloud:** static analysis on every push to `main`. After the shift, open issues went from 35 to 0. Seven were in `agent/src` and were fixed in code (`execSync` → `execFileSync` / `execFileAsync`, `Math.random()` → `crypto.randomInt()`, `parseInt` → `Number.parseInt()`). The rest were in the deliberately vulnerable `services/` fixtures, which are now excluded from analysis.
-- **Trivy and Docker:** CVE scans, builds and live health checks.
-- **Claude (Claude Code / Claude Desktop):** environment setup, scaffolding of the six test services, the demo video and this README.
+- **Omega by Future AGI:** runs the four agents as Omega processes and stores their handoffs, failures and Sonar status (`agent/src/omega.ts`). This was added after the shift: the recorded run used a small local memory module and did not call the Omega SDK.
+- **SonarQube Cloud:** static analysis and test coverage on every push to `main`. `ScannerAgent` reads the quality gate and open issues back through the API, and open issues become follow-up tasks in the morning report. After the shift, open issues went from 35 to 0. Seven were in `agent/src` and were fixed in code (`execSync` → `execFileSync` / `execFileAsync`, `Math.random()` → `crypto.randomInt()`, `parseInt` → `Number.parseInt()`). The rest were in the deliberately vulnerable `services/` fixtures, which are now excluded from analysis.
+- **Trivy and Docker:** CVE scans, builds and live health checks. **Grype and OSV** are compared with Trivy in the current code.
+- **Claude (Claude Code / Claude Desktop):** environment setup, scaffolding of the six test services, the demo video, this README, and the post-shift rewrite of `agent/src` with its tests.
 - **Remotion, edge-tts, Gemini:** video rendering, voice briefing, and copy and review.
 
 ## Honest disclosures
 
-- **Finalized Dockerfiles were not committed.** The run removed each worktree after verification without committing, so the `hardening/*` branches hold no changes. The two hardened images exist in the local Docker store. Committing the patch before cleanup is the next fix.
+**About the recorded shift** (commit `dff3f9a`, files in `runs/`):
+
+- **Finalized Dockerfiles were not committed.** The run removed each worktree after verification, so the `hardening/*` branches hold no changes. The two hardened images exist only in the local Docker store.
 - **OSV sweep returned `http_400`.** All 9 sweeps (cycles 2–10) logged `osvStatus: "http_400"` on an empty POST probe. The morning report says 10, but cycle 1 does no sweep.
 - **Consensus buckets stayed at `0`.** The `3/3`, `2/3` and `1/3` multi-vote buckets were not populated in this shift.
-- **Crash recovery restarts the interrupted service.** A `kill -9` at 09:32 UTC, before the shift, was detected from the SQLite checkpoint at `planned`. The CLI then measured the baseline again and re-ran the worker. The morning report's "without repeating completed steps" overstates this.
+- **Crash recovery restarted the interrupted service.** A `kill -9` at 09:32 UTC, before the shift, was detected from the SQLite checkpoint at `planned`. The CLI then measured the baseline again and re-ran the worker. The morning report's "without repeating completed steps" overstates this.
 - **The log also holds earlier test runs.** Lines 1–177 of `runs/night-shift.log` are from before the shift, including failed ones. The file is an unedited copy.
-- **No unit coverage.** `agent/src/**` is excluded from SonarQube coverage because verification uses real Docker builds, Trivy rescans and `GET /health` probes. Security, reliability and maintainability analysis still covers all of `agent/src`.
+
+**Changed after the shift** (none of this ran during the six hours):
+
+- The pipeline was rebuilt around the four Omega agents.
+- Finalized changes are saved as `agent/runs/patches/<service>-run<N>.patch`.
+- OSV gets a valid batch request with the real package list, and no request at all when the list is empty.
+- The buckets count how many of Trivy, Grype and OSV know each critical or high finding that Trivy or Grype reports. OSV batch answers carry no severity, so findings only OSV knows are left out.
+- A restart reuses the finished baseline scan and Tirion patch. Verification always runs again from the build.
+- `agent/src/**` is no longer excluded from SonarQube coverage. The unit tests replace Docker, the scanners and Tirion with stand-ins.
 
 ## Repo structure
 
@@ -194,13 +212,18 @@ npx serve runs                                        # then open /report.html
 image-hardener/
 ├── agent/
 │   ├── src/
-│   │   ├── cli.ts              # orchestrator and maintenance sweeps
-│   │   ├── store.ts            # SQLite checkpoints and crash detection
-│   │   ├── memory.ts           # failure memory
-│   │   └── agents/             # planner, worker, verifier, scanner, reporter
-│   ├── tests/
+│   │   ├── cli.ts              # command line entry
+│   │   ├── shift.ts            # orchestrator, resume and maintenance sweeps
+│   │   ├── omega.ts            # Omega processes, handoffs and memory
+│   │   ├── store.ts            # SQLite checkpoints
+│   │   ├── sonarClient.ts      # SonarQube Cloud API
+│   │   ├── osv.ts              # OSV batch queries
+│   │   ├── vulnerabilities.ts  # Trivy and Grype parsing, scanner agreement
+│   │   ├── summary.ts          # report totals and follow-up tasks
+│   │   └── agents/             # scanner, hardener, verifier, reporter
+│   ├── tests/                  # unit tests (node:test)
 │   └── runs/                   # where the CLI writes its output
-├── runs/                       # evidence from the 6-hour shift
+├── runs/                       # evidence: the 6-hour shift, and the later verification log
 ├── services/                   # six deliberately bloated test services
 ├── .github/workflows/sonar.yml
 ├── sonar-project.properties
