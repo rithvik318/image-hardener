@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ImageHardener — Morning Shift Handover</title>
+<style>
+  body{margin:0;background:#0e0f12;color:#e6e8ee;font:14px/1.55 Inter,system-ui,sans-serif;padding:36px 24px}
+  .wrap{max-width:960px;margin:auto}
+  .kicker{color:#7c9cff;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  h1{margin:6px 0 4px;font-size:28px;letter-spacing:-.02em}
+  .sub{color:#8f96a3;margin:0 0 22px;font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  .card{background:#16181d;border:1px solid #262932;border-radius:10px;padding:14px 16px}
+  .num{font-size:24px;font-weight:700;margin-top:4px}
+  .green{color:#4ade80}.amber{color:#fbbf24}.red{color:#f87171}.lbl{color:#8f96a3;font-size:12px}
+  .box{background:#16181d;border:1px solid #262932;border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:15px;letter-spacing:.02em;text-transform:uppercase;color:#cbd5e1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #23262f}
+  th{color:#8f96a3;font-weight:600}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+  .ok{background:#122d1d;color:#4ade80}.warn{background:#2d220d;color:#fbbf24}
+  ul{margin:6px 0 0;padding-left:18px}li{margin:6px 0;color:#cbd5e1}
+  code{background:#222631;padding:1px 5px;border-radius:4px;font-size:12px}
+  audio{width:100%;margin-top:8px;height:36px}
+  .verdict{border-left:3px solid #4ade80;padding-left:12px;color:#d1fae5;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Night Shift Handover · 6h 03m 24s · 10/10 Cycles · dff3f9a</div>
+  <h1>ImageHardener Morning Report</h1>
+  <p class="sub">Unattended run: 2026-12-23 09:56 UTC → 15:59 UTC &nbsp;·&nbsp; Worker: Tirion (gemini-3.5-flash-lite) &nbsp;·&nbsp; Tokens: 430,606</p>
+  <div class="grid">
+    <div class="card"><div class="lbl">Services Finalized</div><div class="num green">2 / 6</div></div>
+    <div class="card"><div class="lbl">Combined Size Drop</div><div class="num green">-88.5%</div><div class="lbl">773.55 → 88.68 MB</div></div>
+    <div class="card"><div class="lbl">CVEs Eliminated</div><div class="num green">4,368</div><div class="lbl">4,517 → 149 (-96.7%)</div></div>
+    <div class="card"><div class="lbl">Safely Quarantined</div><div class="num amber">4 / 6</div><div class="lbl">0 broken deploys</div></div>
+  </div>
+  <div class="box">
+    <h2>60-Second Executive Verdict &amp; Voice Briefing</h2>
+    <p class="verdict"><strong>Safe to review — do not auto-merge quarantined branches.</strong> Both finalized images passed real Docker builds, Trivy rescans, and <code>GET /health</code> checks. All 4 failures were isolated in Git worktrees.</p>
+    <audio controls src="morning_briefing.mp3"></audio>
+  </div>
+  <div class="box">
+    <h2>Service Results</h2>
+    <table>
+      <tr><th>Service</th><th>Status</th><th>Image Size</th><th>CVEs</th><th>Root Cause / Verification</th></tr>
+      <tr><td><code>svc-orders-node</code></td><td><span class="pill ok">finalized</span></td><td>379.15 → 43.77 MB</td><td>3,168 → 73</td><td>Passed Docker build + Trivy + smoke test</td></tr>
+      <tr><td><code>svc-analytics-py</code></td><td><span class="pill ok">finalized</span></td><td>394.40 → 44.91 MB</td><td>1,349 → 76</td><td>Passed Docker build + Trivy + smoke test</td></tr>
+      <tr><td><code>svc-billing-node</code></td><td><span class="pill warn">quarantined</span></td><td>351.60 MB (unchanged)</td><td>3,219</td><td><code>node</code> executable not found in <code>$PATH</code></td></tr>
+      <tr><td><code>svc-gateway-node</code></td><td><span class="pill warn">quarantined</span></td><td>332.78 MB (unchanged)</td><td>427</td><td><code>node</code> executable not found in <code>$PATH</code></td></tr>
+      <tr><td><code>svc-auth-py</code></td><td><span class="pill warn">quarantined</span></td><td>389.72 → 43.40 MB</td><td>3,355 (reverted)</td><td><code>GET /health</code> timed out after build</td></tr>
+      <tr><td><code>svc-media-trap</code></td><td><span class="pill warn">quarantined</span></td><td>393.64 MB (unchanged)</td><td>3,157</td><td><code>COPY --from=builder /app/node_modules</code> missing</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h2>Honest Disclosures (What Went Wrong)</h2>
+    <ul>
+      <li><strong>OSV maintenance sweep returned <code>http_400</code>:</strong> All 10 sweep cycles logged <code>osvStatus: "http_400"</code> on the empty POST probe.</li>
+      <li><strong>Consensus buckets recorded 0:</strong> Multi-vote buckets (3/3, 2/3, 1/3) stayed at 0 in this shift's summary output.</li>
+      <li><strong>Initial SonarCloud baseline was Rating E (35 issues):</strong> Driven by intentionally vulnerable fixtures in <code>services/</code> plus 7 issues in <code>agent/src</code> (<code>Math.random()</code>, <code>parseInt</code>, non-fixed binary <code>PATH</code>). Post-shift patches brought open issues to <strong>0</strong>.</li>
+      <li><strong>Crash recovery verified:</strong> Simulated <code>kill -9</code> resumed cleanly from SQLite checkpoint without repeating completed steps.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>Morning Action Checklist</h2>
+    <ul>
+      <li>Review and merge <code>hardening/svc-orders-node</code> and <code>hardening/svc-analytics-py</code>.</li>
+      <li>Fix Node runtime base image rule for <code>svc-billing-node</code> and <code>svc-gateway-node</code>, and omit missing <code>node_modules</code> copy in <code>svc-media-trap</code>.</li>
+      <li>Inspect <code>svc-auth-py</code> startup logs for the <code>GET /health</code> timeout.</li>
+      <li>Fix the OSV query payload so the maintenance sweep gets HTTP 200.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
