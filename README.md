@@ -12,7 +12,7 @@ ImageHardener takes a set of bloated Docker services and works through them unat
 
 ## Demo and evidence
 
-[![Watch the demo](https://img.youtube.com/vi/AVseyHCVtTw/hqdefault.jpg)](https://www.youtube.com/watch?v=AVseyHCVtTw)
+[![Watch the demo](https://img.youtube.com/vi/ZudcAwnBlJI/hqdefault.jpg)](https://www.youtube.com/watch?v=ZudcAwnBlJI)
 
 | What | Where |
 |---|---|
@@ -193,7 +193,7 @@ npx serve runs                                        # then open /report.html
 
 ## Tools and attribution
 
-- **Tirion by Sonar:** the primary coding agent. During the shift it ran as the hardening worker on `google/gemini-3.5-flash-lite`. The build session shown in the demo video used GPT-4o.
+- **Tirion by Sonar:** the primary coding agent. During the shift it ran as the hardening worker on `google/gemini-3.5-flash-lite`. An earlier build session used GPT-4o.
 - **Omega by Future AGI:** runs the four agents as Omega processes and stores their handoffs, failures and Sonar status (`agent/src/omega.ts`). This was added after the shift: the recorded run used a small local memory module and did not call the Omega SDK.
 - **SonarQube Cloud:** static analysis and test coverage on every push to `main`. `ScannerAgent` reads the quality gate and open issues back through the API, and open issues become follow-up tasks in the morning report. After the shift, open issues went from 35 to 0. Seven were in `agent/src` and were fixed in code (`execSync` → `execFileSync` / `execFileAsync`, `Math.random()` → `crypto.randomInt()`, `parseInt` → `Number.parseInt()`). The rest were in the deliberately vulnerable `services/` fixtures, which are now excluded from analysis.
 - **Trivy and Docker:** CVE scans, builds and live health checks. **Grype and OSV** are compared with Trivy in the current code.
