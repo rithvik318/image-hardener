@@ -12,9 +12,7 @@ ImageHardener takes a set of bloated Docker services and works through them unat
 
 ## Demo and evidence
 
-<!-- DEMO VIDEO: replace this comment with
-[![Watch the demo](https://img.youtube.com/vi/YOUTUBE_VIDEO_ID/hqdefault.jpg)](https://www.youtube.com/watch?v=YOUTUBE_VIDEO_ID)
--->
+[![Watch the demo](https://img.youtube.com/vi/AVseyHCVtTw/hqdefault.jpg)](https://www.youtube.com/watch?v=AVseyHCVtTw)
 
 | What | Where |
 |---|---|
