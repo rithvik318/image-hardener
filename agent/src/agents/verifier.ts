@@ -1,4 +1,4 @@
-import { exec, execSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import http from "node:http";
 import https from "node:https";
@@ -6,7 +6,7 @@ import { logger } from "../logger.js";
 import { measureImageSize } from "./scanner.js";
 import { memoryStore } from "../memory.js";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export interface VerificationResult {
   success: boolean;
@@ -22,12 +22,10 @@ export class Verifier {
   public cleanOrphanedContainers(): void {
     try {
       const output = String(
-        execSync('docker ps -a -q --filter "label=image-hardener.run=true"'),
+        execFileSync("docker", ["ps", "-a", "-q", "--filter", "label=image-hardener.run=true"]),
       ).trim();
       if (output) {
-        execSync(
-          `docker rm -f ${output.split("\n").filter(Boolean).join(" ")}`,
-        );
+        execFileSync("docker", ["rm", "-f", ...output.split("\n").filter(Boolean)]);
         logger.info("Cleaned orphaned containers");
       }
     } catch (err: any) {
@@ -52,15 +50,13 @@ export class Verifier {
         imageName,
         buildContextPath,
       });
-      await execAsync(`docker build -t ${imageName} .`, {
+      await execFileAsync("docker", ["build", "-t", imageName, "."], {
         cwd: buildContextPath,
         maxBuffer: 10 * 1024 * 1024,
       });
       const imageSize = await measureImageSize(imageName);
       const freePort = 30000 + Math.floor(Math.random() * 10000);
-      await execAsync(
-        `docker run -d --name ${containerName} --label image-hardener.run=true -p ${freePort}:${containerPort} -m 512m ${imageName}`,
-      );
+      await execFileAsync("docker", ["run", "-d", "--name", containerName, "--label", "image-hardener.run=true", "-p", `${freePort}:${containerPort}`, "-m", "512m", imageName]);
 
       let healthOk = false;
       let healthStatus = 0;
@@ -164,8 +160,8 @@ export class Verifier {
         error: err.message,
       };
     } finally {
-      await execAsync(`docker rm -f ${containerName}`).catch(() => {});
-      await execAsync("docker image prune -f").catch(() => {});
+      await execFileAsync("docker", ["rm", "-f", containerName]).catch(() => {});
+      await execFileAsync("docker", ["image", "prune", "-f"]).catch(() => {});
     }
   }
 }
